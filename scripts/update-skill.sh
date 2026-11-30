@@ -55,17 +55,13 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-cleanup() {
-  rm -f "$LOCK_FILE"
-}
-
 # Prevent concurrent runs
 if [[ -f "$LOCK_FILE" ]]; then
   echo "Update already in progress (lock file exists). Skipping."
   exit 0
 fi
 touch "$LOCK_FILE"
-trap cleanup EXIT
+trap 'rm -f "$LOCK_FILE"' EXIT
 
 # Read current tracked commit
 CURRENT_SHA=""
