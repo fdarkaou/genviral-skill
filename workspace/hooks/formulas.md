@@ -1,6 +1,6 @@
 # Hook Formulas
 
-This file documents the underlying hook patterns. These are templates, not finished hooks. The agent generates specific hooks by combining a formula with the product context from `context/product.md`.
+This file documents the underlying hook patterns. These are templates, not finished hooks. The agent generates specific hooks by combining a formula with the product context from `workspace/context/product.md`.
 
 Each formula includes:
 - The pattern with placeholders
@@ -169,8 +169,8 @@ Lower direct conversion but excellent for brand building and follower growth. Us
 
 When the hook library needs refreshing:
 
-1. Read `context/product.md` to understand the product, audience, and features.
-2. Read `context/brand-voice.md` to match the tone.
+1. Read `workspace/context/product.md` to understand the product, audience, and features.
+2. Read `workspace/context/brand-voice.md` to match the tone.
 3. Pick a formula from this file.
 4. Replace placeholders with specific, product-relevant details.
 5. Test the hook against these criteria:
@@ -179,9 +179,9 @@ When the hook library needs refreshing:
    - Is the [PERSON] or [SITUATION] specific, not generic?
    - Does it pass the "would I stop scrolling for this?" test?
 6. Generate 3 to 5 variants per formula and pick the strongest.
-7. Add to `hooks/library.json` with status "new."
+7. Add to `workspace/hooks/library.json` with status "new."
 
-Use `prompts/hooks.md` for detailed brainstorming prompts to generate hooks at scale.
+Use `docs/prompts/hooks.md` for detailed brainstorming prompts to generate hooks at scale.
 
 ## Hook Quality Criteria
 

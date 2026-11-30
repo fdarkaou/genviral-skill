@@ -37,8 +37,8 @@ genviral get-influencer --id INFLUENCER_UUID --json
 ```
 
 Errors:
-- `404 not_found` — missing or not visible in this scope
-- `422 invalid_path` — `--id` is not a UUID
+- `404 not_found`: missing or not visible in this scope
+- `422 invalid_path`: `--id` is not a UUID
 
 ---
 

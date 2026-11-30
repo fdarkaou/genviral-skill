@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # =============================================================================
-# update-skill.sh — Auto-updater for the genviral skill
+# update-skill.sh - Auto-updater for the genviral skill
 # =============================================================================
 #
 # Checks fdarkaou/genviral-skill for updates and applies only skill-owned files.
-# Safe to run anytime — never touches user-owned files under workspace/.
+# Safe to run anytime: never touches user-owned files under workspace/.
 #
 # Usage: ./update-skill.sh [--force] [--dry-run]
 #
-# Called daily by OpenClaw cron. Exit 0 = success (updated or already current).
+# Exit 0 = success (updated or already current).
 # =============================================================================
 
 set -euo pipefail
@@ -19,8 +19,8 @@ REMOTE_BRANCH="main"
 LOCK_FILE="$SKILL_DIR/.update.lock"
 VERSION_FILE="$SKILL_DIR/.skill-version"
 
-# Files that are SKILL-OWNED (safe to overwrite on update)
-# Everything else is USER-OWNED and never touched.
+# Files that are SKILL-OWNED (safe to overwrite on update).
+# Everything else (including workspace/) is USER-OWNED and never touched.
 SKILL_OWNED_FILES=(
   "README.md"
   "SKILL.md"
@@ -31,6 +31,7 @@ SKILL_OWNED_FILES=(
   "docs/api/analytics.md"
   "docs/api/errors.md"
   "docs/api/folders.md"
+  "docs/api/influencers.md"
   "docs/api/packs.md"
   "docs/api/pipeline.md"
   "docs/api/posts.md"
@@ -50,9 +51,13 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --dry-run) DRY_RUN=true; shift ;;
     --force)   FORCE=true; shift ;;
-    *) echo "Unknown option: $1"; exit 1 ;;
+    *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done
+
+cleanup() {
+  rm -f "$LOCK_FILE"
+}
 
 # Prevent concurrent runs
 if [[ -f "$LOCK_FILE" ]]; then
@@ -60,30 +65,37 @@ if [[ -f "$LOCK_FILE" ]]; then
   exit 0
 fi
 touch "$LOCK_FILE"
-trap "rm -f '$LOCK_FILE'" EXIT
+trap cleanup EXIT
 
 # Read current tracked commit
 CURRENT_SHA=""
 if [[ -f "$VERSION_FILE" ]]; then
-  CURRENT_SHA=$(cat "$VERSION_FILE" | tr -d '[:space:]')
+  CURRENT_SHA=$(tr -d '[:space:]' < "$VERSION_FILE")
 fi
 
 echo "Checking for genviral skill updates..."
 echo "Remote: $REMOTE_URL"
-echo "Current SHA: ${CURRENT_SHA:-"(none)"}"
+echo "Current SHA: ${CURRENT_SHA:-(none)}"
 
-# Fetch latest commit SHA from GitHub API (no git required)
-# Resolve GitHub token (explicit env var, or from gh CLI)
+# Fetch latest commit SHA from GitHub API (no git required).
+# Resolve GitHub token from GITHUB_TOKEN env var or gh CLI when available.
 GH_TOKEN="${GITHUB_TOKEN:-$(gh auth token 2>/dev/null || echo "")}"
 
-REMOTE_SHA=$(curl -sf \
-  -H "Accept: application/vnd.github.v3+json" \
-  -H "Authorization: Bearer $GH_TOKEN" \
-  "https://api.github.com/repos/fdarkaou/genviral-skill/commits/$REMOTE_BRANCH" \
-  | jq -r '.sha' 2>/dev/null || echo "")
+if [[ -n "$GH_TOKEN" ]]; then
+  REMOTE_SHA=$(curl -sf \
+    -H "Accept: application/vnd.github.v3+json" \
+    -H "Authorization: Bearer $GH_TOKEN" \
+    "https://api.github.com/repos/fdarkaou/genviral-skill/commits/$REMOTE_BRANCH" \
+    | jq -r '.sha' 2>/dev/null || echo "")
+else
+  REMOTE_SHA=$(curl -sf \
+    -H "Accept: application/vnd.github.v3+json" \
+    "https://api.github.com/repos/fdarkaou/genviral-skill/commits/$REMOTE_BRANCH" \
+    | jq -r '.sha' 2>/dev/null || echo "")
+fi
 
-if [[ -z "$REMOTE_SHA" ]]; then
-  echo "ERROR: Could not fetch remote SHA. Check network or GITHUB_TOKEN."
+if [[ -z "$REMOTE_SHA" || "$REMOTE_SHA" == "null" ]]; then
+  echo "ERROR: Could not fetch remote SHA. Check network or GITHUB_TOKEN." >&2
   exit 1
 fi
 
@@ -102,7 +114,7 @@ FAILED_FILES=()
 for FILE in "${SKILL_OWNED_FILES[@]}"; do
   RAW_URL="https://raw.githubusercontent.com/fdarkaou/genviral-skill/$REMOTE_SHA/$FILE"
   TARGET="$SKILL_DIR/$FILE"
-  
+
   if [[ "$DRY_RUN" == "true" ]]; then
     echo "[DRY RUN] Would update: $FILE"
     continue
@@ -114,12 +126,14 @@ for FILE in "${SKILL_OWNED_FILES[@]}"; do
     mkdir -p "$(dirname "$TARGET")"
     mv "$TMPFILE" "$TARGET"
     # Make scripts executable
-    [[ "$FILE" == scripts/* ]] && chmod +x "$TARGET"
+    if [[ "$FILE" == scripts/* ]]; then
+      chmod +x "$TARGET"
+    fi
     UPDATED_FILES+=("$FILE")
     echo "  ✓ Updated: $FILE"
   else
     rm -f "$TMPFILE"
-    # File may not exist in remote (optional file) — not a hard error
+    # File may not exist in remote (optional file): not a hard error
     FAILED_FILES+=("$FILE")
     echo "  - Skipped (not found in remote): $FILE"
   fi
@@ -138,13 +152,5 @@ echo "Update complete."
 echo "  Updated: ${#UPDATED_FILES[@]} files"
 echo "  Skipped: ${#FAILED_FILES[@]} files"
 echo "  New version: $REMOTE_SHA"
-
-# Emit openclaw event if anything changed
-if [[ ${#UPDATED_FILES[@]} -gt 0 ]]; then
-  UPDATE_LIST=$(IFS=', '; echo "${UPDATED_FILES[*]}")
-  openclaw system event \
-    --text "genviral skill updated to ${REMOTE_SHA:0:7}: $UPDATE_LIST" \
-    --mode now 2>/dev/null || true
-fi
 
 exit 0

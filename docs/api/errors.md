@@ -25,7 +25,7 @@
 | `404 not_found` | Post ID outside key scope |
 | `500 create_failed` / `500 update_failed` | Unexpected upstream failure |
 
-**Pinterest:** missing `board_id` / `--pinterest-board-id` does not fall back to an account default — pin publish needs an explicit board ID.
+**Pinterest:** missing `board_id` / `--pinterest-board-id` does not fall back to an account default; pin publish needs an explicit board ID.
 
 **Scheduling:** future `scheduled_at` must be ISO 8601 with offset and at least 2 minutes ahead; immediate queue = omit or within ~30 seconds of now.
 

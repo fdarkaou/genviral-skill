@@ -28,7 +28,7 @@ Returns top-level fields: `id`, `name`, `image_count`, `is_public`, `created_at`
 
 Returns `images[]` ordered by creation time, each with:
 - `id`, `url`
-- `metadata` — AI-generated enrichment:
+- `metadata`: AI-generated enrichment:
   - `status`: `pending` | `processing` | `completed` | `failed`
   - `description`: One-sentence description of the image content
   - `keywords`: Array of lowercase search-friendly keywords
@@ -52,7 +52,7 @@ Returns `images[]` ordered by creation time, each with:
 
 ---
 
-## Smart Image Selection (MANDATORY — DO NOT SKIP)
+## Smart Image Selection (MANDATORY, DO NOT SKIP)
 
 **If you pass `--pack-id` to `generate` without `pinned_images`, the server picks random images. That produces incoherent slideshows. You MUST select images deliberately and pin them.**
 
@@ -71,7 +71,7 @@ genviral get-pack --id PACK_ID
 **When to use the vision/image tool additionally:**
 - When metadata is unavailable
 - When assessing **readability** (clean space for text, contrast, visual complexity)
-- For rendered slide review (always — see pipeline)
+- For rendered slide review (always; see pipeline)
 
 Example vision call:
 ```
@@ -135,17 +135,17 @@ Use `custom_image` type with `custom_images` for full manual control (images AND
 
 Use `custom_images + --skip-ai` for full manual control. Use `pinned_images` + AI for AI-written text with your image choices.
 
-### Choosing text styles (THINK — don't follow a rigid table)
+### Choosing text styles (THINK, don't follow a rigid table)
 
 Different backgrounds call for different text styles. Do NOT use the same style on every slide, and do NOT follow rigid rules. Use your judgment based on what you see.
 
 **Available styles and what they do:**
-- `tiktok` — White text with strong black outline/stroke. The "default" TikTok look.
-- `inverted` — Black text on a white box. High contrast, cuts through anything.
-- `shadow` — White text with heavy drop shadow. Subtle separation from background.
-- `white` — Plain white text, minimal styling.
-- `black` — Plain black text, minimal styling.
-- `snapchat` — White text on a translucent dark bar.
+- `tiktok`: White text with strong black outline/stroke. The "default" TikTok look.
+- `inverted`: Black text on a white box. High contrast, cuts through anything.
+- `shadow`: White text with heavy drop shadow. Subtle separation from background.
+- `white`: Plain white text, minimal styling.
+- `black`: Plain black text, minimal styling.
+- `snapchat`: White text on a translucent dark bar.
 
 **What to consider when choosing:**
 - How busy/detailed is the background? (metadata keywords hint at this; vision tool confirms)
@@ -159,7 +159,7 @@ Different backgrounds call for different text styles. Do NOT use the same style 
 - Darken a busy image: `{"brightness": 0.5, "contrast": 1, "saturation": 1, "hue": 0, "blur": 0, "grayscale": 0, "sepia": 0, "invert": 0, "drop_shadow": 0, "opacity": 1}`
 - Blur: same object with `"blur": 2`
 
-**The goal is readability.** If text is hard to read at a glance, fix it — change the style, adjust the background, or pick a different image. There's no single "correct" style; the correct one is whatever makes the slide look good and the text instantly readable.
+**The goal is readability.** If text is hard to read at a glance, fix it: change the style, adjust the background, or pick a different image. There's no single "correct" style; the correct one is whatever makes the slide look good and the text instantly readable.
 
 ---
 
@@ -192,7 +192,7 @@ genviral delete-pack --id PACK_ID
 ---
 
 ## add-pack-image
-Add an image to a pack. AI metadata generates asynchronously — re-fetch later to get completed metadata.
+Add an image to a pack. AI metadata generates asynchronously; re-fetch later to get completed metadata.
 
 ```bash
 genviral add-pack-image --pack-id PACK_ID --image-url "https://cdn.example.com/image.jpg"

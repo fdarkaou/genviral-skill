@@ -1,6 +1,6 @@
 # Content Creation Pipeline
 
-All post tracking goes to `workspace/performance/log.json` — this is the single source of truth.
+All post tracking goes to `workspace/performance/log.json` (this is the single source of truth).
 
 ---
 
@@ -15,7 +15,7 @@ genviral list-packs
 genviral get-pack --id PACK_ID  # get full image list with metadata
 ```
 
-### 3. Analyze Pack Images (MANDATORY — DO NOT SKIP)
+### 3. Analyze Pack Images (MANDATORY, DO NOT SKIP)
 Read each image's AI metadata (`description`, `keywords`) from the `get-pack` response. Use the vision/image tool for readability assessment (clean space for text, contrast, complexity) or when metadata is unavailable. See `docs/api/packs.md` for full details.
 
 ### 4. Map Images to Slides
@@ -48,7 +48,7 @@ Check each slide for clarity, readability, and flow. Update or regenerate weak s
 genviral render --id SLIDESHOW_ID
 ```
 
-### 9. Visual Review + Fix Loop (MANDATORY — HARD GATE)
+### 9. Visual Review + Fix Loop (MANDATORY, HARD GATE)
 Visually inspect EVERY rendered slide. For each slide check:
 - (a) Is text readable at a glance? Can you read it in under 2 seconds?
 - (b) Does the background match your intent?
@@ -151,11 +151,11 @@ Pull analytics, apply diagnostic framework, categorize hooks, write summary in `
 
 Once you have views and engagement rate (likes + comments + shares + saves / views):
 
-**High views + High engagement:** Hook and content both work. SCALE — make 3 variations now. → `double_down`
+**High views + High engagement:** Hook and content both work. SCALE: make 3 variations now. → `double_down`
 
 **High views + Low engagement:** Hook stops scroll, content/CTA fails. Keep hook, fix content arc or swap CTA type. → investigate
 
-**Low views + High engagement:** Content resonates but hook doesn't stop scroll. Rework hook — more direct, more charged, more pattern-interrupting. Keep content structure.
+**Low views + High engagement:** Content resonates but hook doesn't stop scroll. Rework hook: more direct, more charged, more pattern-interrupting. Keep content structure.
 
 **Low views + Low engagement:** Nothing works. Drop this angle, try something radically different.
 

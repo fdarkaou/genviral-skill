@@ -1,10 +1,10 @@
 # Genviral Skill
 
-An agent skill for the [Genviral](https://genviral.io) Partner API — works with any coding agent that reads `SKILL.md` and can run shell commands.
+An agent skill for the [Genviral](https://genviral.io) Partner API. Works with any coding agent that reads `SKILL.md` and can run shell commands.
 
-Compatible with [Claude Code](https://docs.anthropic.com/en/docs/claude-code), [Codex](https://openai.com/codex), [Cursor](https://cursor.com), [OpenClaw](https://openclaw.ai), Hermes, and other agent runtimes.
+Compatible with [Claude Code](https://docs.anthropic.com/en/docs/claude-code), [Codex](https://openai.com/codex), [Cursor](https://cursor.com), Hermes, and other agent runtimes.
 
-Generates slideshows, posts them across platforms, tracks what performs, and adjusts strategy based on real data. Every cycle makes the next one better.
+Generates slideshows, creates AI media via Studio, posts across platforms, tracks what performs, and adjusts strategy based on real data. Every cycle makes the next one better.
 
 ## Supported Platforms
 
@@ -23,16 +23,25 @@ Not every account supports every content type. Run `genviral accounts` and read 
 
 Analytics (performance tracking, post metrics, account insights) is available for TikTok, Instagram, and YouTube only.
 
-For raw `POST /posts` JSON and provider field tables, use the canonical docs — do not rely on skill-local copies of the full API spec:
+For raw `POST /posts` JSON and provider field tables, use the canonical docs instead of skill-local copies of the full API spec:
 
-- [llms.txt](https://docs.genviral.io/llms.txt) — agent doc index
-- [Create Post](https://docs.genviral.io/api-reference/create-post) — request body and `settings.*` / `tiktok` / `pinterest` shapes
+- [llms.txt](https://docs.genviral.io/llms.txt): agent doc index
+- [Create Post](https://docs.genviral.io/api-reference/create-post): request body and `settings.*` / `tiktok` / `pinterest` shapes
+
+## CLI Skill vs Remote MCP
+
+Genviral offers two ways to connect coding agents:
+
+- **This repo (`genviral-skill`)**: Local CLI skill backed by the `genviral` npm package, `SKILL.md` playbooks, and a local `workspace/` feedback loop (hook library, post log, weekly reviews, visual QA gates). Best for autonomous content pipelines in Claude Code, Codex, Cursor, or CI.
+- **Remote MCP ([Genviral/genviral-mcp](https://github.com/Genviral/genviral-mcp))**: Hosted Model Context Protocol server exposing Partner API tools directly over MCP with zero local CLI install. Best for quick interactive tool use in MCP clients or lightweight chat workflows.
+
+You can use either one standalone, or pair the remote MCP server with this repo's `docs/` playbooks and `workspace/` tracking structure.
 
 ## How It Works
 
 The skill runs a closed loop:
 
-1. **Generate** slideshows from a prompt + image pack (with deliberate image selection — no random picks)
+1. **Generate** slideshows from a prompt + image pack (with deliberate image selection via `pinned_images`, never random picks)
 2. **Review** every slide visually before anything gets posted (hard gate)
 3. **Post** to connected accounts across any supported platform
 4. **Track** performance through analytics endpoints
@@ -57,7 +66,7 @@ genviral trend-brief --keyword "indie hacker" --range 7d --limit 10
 # List image packs
 genviral list-packs
 
-# Generate a slideshow (always pin images — see docs/api/packs.md)
+# Generate a slideshow (always pin images; see docs/api/packs.md)
 genviral generate \
   --prompt "5 morning habits that changed my life" \
   --pack-id PACK_ID \
@@ -84,7 +93,7 @@ genviral studio-generate-image \
   --model-id "google/nano-banana-2" \
   --image-urls "https://source-slide-url.jpg" \
   --prompt "Create a new original ad image inspired by this slide, aligned with PRODUCT_CONTEXT."
-# → image_id (async). Poll: genviral studio-image-status --image-id IMAGE_ID until output_url is set
+# Returns image_id (async). Poll: genviral studio-image-status --image-id IMAGE_ID until output_url is set
 
 # Check performance
 genviral analytics-summary --range 30d
@@ -98,11 +107,7 @@ Analytics identity rule:
 
 For BYO TikTok drafts (`post_mode=MEDIA_UPLOAD`), the initial TikTok draft/inbox `publish_id` is not the final public TikTok video ID. Use `genviralPostId` or `externalId` to correlate analytics back to created posts.
 
-For Studio video generation, call `genviral studio-models --mode video`
-before relying on speech-specific flags. Today `--speech-text`, `--voice-id`,
-and `--audio-url` are only exposed for explicit talking/lipsync models;
-prompt-driven models like Sora/Veo are prompt-only, so put any desired dialogue
-directly inside `--prompt`.
+For Studio video generation, call `genviral studio-models --mode video` before relying on speech-specific flags. Today `--speech-text`, `--voice-id`, and `--audio-url` are only exposed for explicit talking/lipsync models; prompt-driven models like Sora/Veo are prompt-only, so put any desired dialogue directly inside `--prompt`.
 
 ## Installation
 
@@ -113,14 +118,13 @@ Clone the repo, then install it wherever your agent loads skills from:
 | Claude Code | `~/.claude/skills/` or `.claude/skills/` |
 | Codex | `~/.codex/skills/` or `.codex/skills/` |
 | Cursor | `~/.cursor/skills/` or `.cursor/skills/` |
-| OpenClaw | your workspace `skills/` directory |
 | Other (Hermes, custom runners) | your agent's skills directory |
 
 ```bash
 git clone https://github.com/fdarkaou/genviral-skill.git genviral
 ```
 
-Point your agent at the `genviral/` folder. `SKILL.md` is the entry point; `docs/` holds the detailed workflows.
+Point your agent at the `genviral/` folder. [`SKILL.md`](SKILL.md) is the entry point; [`docs/setup.md`](docs/setup.md) walks through first-time onboarding.
 
 Requires: Node.js 20.19+ or 22.12+ and a [Genviral](https://genviral.io) account with Partner API access.
 
@@ -130,21 +134,32 @@ Requires: Node.js 20.19+ or 22.12+ and a [Genviral](https://genviral.io) account
 genviral/
   SKILL.md                  # Kernel: agent entry point, routing table, non-negotiable rules
   README.md                 # This file
-  setup.md                  # Conversational onboarding guide
+  LICENSE                   # MIT license
   defaults.yaml             # API config and defaults (no secrets here)
 
   docs/
+    setup.md                # Conversational onboarding guide and scheduling examples
     api/
       accounts-files.md     # accounts, upload, list-files
+      folders.md            # folder CRUD, move, ancestors, items management
+      influencers.md        # list-influencers, get-influencer (consistent characters)
       posts.md              # create-post, update-post, retry, list, get, delete
       slideshows.md         # generate/render/update + TikTok copy preview/import + text styles
       packs.md              # pack CRUD + mandatory smart image selection workflow
       templates.md          # template CRUD, create-from-slideshow
-      analytics.md          # analytics summary, posts, targets, refresh
+      analytics.md          # analytics summary, posts, targets, refresh, trend-brief
+      studio.md             # Studio AI: generate images/videos (async), list models, poll status
+      subscription.md       # subscription status, credits, tier
       pipeline.md           # full content pipeline, performance loop, CTA testing
       errors.md             # error codes and troubleshooting
+    references/
+      analytics-loop.md     # Full analytics feedback loop and weekly review process
+      competitor-research.md # How to research competitors
+    prompts/
+      slideshow.md          # Prompt templates for slideshow generation
+      hooks.md              # Prompt templates for hook brainstorming
 
-  workspace/                # Your instance data — never overwritten by updates
+  workspace/                # Your instance data (never overwritten by updates)
     content/
       scratchpad.md         # Working content plan and drafts
       calendar.json         # Upcoming planned posts
@@ -162,14 +177,6 @@ genviral/
       weekly-review.md      # Weekly review notes
       competitor-insights.md
 
-  references/
-    analytics-loop.md       # Full analytics feedback loop and weekly review process
-    competitor-research.md  # How to research competitors
-
-  prompts/
-    slideshow.md            # Prompt templates for slideshow generation
-    hooks.md                # Prompt templates for hook brainstorming
-
   scripts/
     genviral.sh             # Optional wrapper that delegates to the npm CLI and sets GENVIRAL_CONFIG
     update-skill.sh         # Self-updater (keeps skill files current, never touches workspace/)
@@ -180,16 +187,19 @@ genviral/
 | Category | Commands |
 |----------|----------|
 | **Accounts & Files** | `accounts`, `upload`, `list-files` |
+| **Folders** | `list-folders`, `create-folder`, `get-folder`, `move-folder`, `delete-folder`, `folder-ancestors`, `folder-items`, `folder-items-add`, `folder-items-remove` |
 | **Influencers** | `list-influencers`, `get-influencer` |
 | **Posts** | `create-post`, `update-post`, `retry-posts`, `list-posts`, `get-post`, `delete-posts` |
 | **Slideshows** | `generate`, `render`, `review`, `update`, `regenerate-slide`, `duplicate`, `delete`, `list-slideshows`, `copy-tiktok-preview`, `copy-tiktok-import` |
 | **Packs** | `list-packs`, `get-pack`, `create-pack`, `update-pack`, `delete-pack`, `add-pack-image`, `delete-pack-image` |
 | **Templates** | `list-templates`, `get-template`, `create-template`, `update-template`, `delete-template`, `create-template-from-slideshow` |
+| **Studio AI** | `studio-models`, `studio-generate-image`, `studio-image-status`, `studio-generate-video`, `studio-video-status` |
 | **Analytics & Trends** | `analytics-summary`, `analytics-posts`, `analytics-targets`, `analytics-target-create`, `analytics-target-refresh`, `analytics-refresh`, `analytics-workspace-suggestions`, `trend-brief` |
+| **Subscription** | `subscription` (`get-subscription`) |
 
 The `genviral` npm package publishes the `genviral` and `genviral-cli` binaries. Use `genviral help` for the full command list.
 
-From the skill directory, `./scripts/genviral.sh <command> [options]` is available only as a convenience wrapper. It does not implement commands itself; it forwards to the npm `genviral` binary and points `GENVIRAL_CONFIG` at this skill's `defaults.yaml` when that variable is not already set.
+From the skill directory, `./scripts/genviral.sh <command> [options]` is available as a convenience wrapper. It forwards to the npm `genviral` binary and points `GENVIRAL_CONFIG` at this skill's `defaults.yaml` when that variable is not already set.
 
 ## Auto-Updates
 
@@ -203,7 +213,7 @@ bash scripts/update-skill.sh --force   # force re-apply even if already current
 
 **Skill-owned (updated automatically):** `README.md`, `SKILL.md`, `scripts/`, `docs/` (all subdirs)
 
-**User-owned (never touched):** `workspace/` — your product context, hooks, performance logs, and content data are always preserved.
+**User-owned (never touched):** `workspace/` (your product context, hooks, performance logs, and content data are always preserved).
 
 ## The Self-Improving Loop
 
@@ -216,21 +226,27 @@ The skill builds a feedback loop over time:
 
 After 4+ weeks the patterns become clear enough to make data-driven decisions about hooks, CTA types, and post timing.
 
-## Included: Meta Ads Skill
+## Troubleshooting
 
-This repo includes the [meta-ads-skill](https://github.com/fdarkaou/meta-ads-skill) in the `meta-ads/` directory — an autonomous Meta (Facebook/Instagram) Ads manager and 8-stage AI campaign builder.
+- **`genviral: command not found`**: Install the CLI globally (`npm install -g genviral`). Do not install the outdated `@genviral/cli` package.
+- **`401 Unauthorized` on API calls**: Verify `GENVIRAL_API_KEY` is exported in the format `public_id.secret` and has not been revoked in Genviral Settings > API Keys.
+- **Studio image returns `output_url: null`**: Studio image and video generation are both async. Save the `image_id` and poll `genviral studio-image-status --image-id <id>` until `output_url` is populated.
+- **GitHub API rate limit during `scripts/update-skill.sh`**: Export `GITHUB_TOKEN` (or authenticate with `gh auth login`) to raise the hourly GitHub API limit.
+- **More error codes**: See [`docs/api/errors.md`](docs/api/errors.md).
 
-It uses Genviral's Studio API for ad creative generation. See [`meta-ads/README.md`](meta-ads/README.md) for setup.
+## Paid Meta Ads Automation
 
-Also available standalone: [fdarkaou/meta-ads-skill](https://github.com/fdarkaou/meta-ads-skill)
+For paid Meta (Facebook/Instagram) Ads automation, use [fdarkaou/ad-factory](https://github.com/fdarkaou/ad-factory).
+It pairs Claude Code with the official Meta Ads MCP, deterministic kill/scale rules, and approval gates.
 
 ## Links
 
 - [Genviral](https://genviral.io)
-- [Partner API docs](https://docs.genviral.io) — canonical REST reference alongside the `genviral` CLI
-- [llms.txt](https://docs.genviral.io/llms.txt) — full doc index for agents
-- [Create Post](https://docs.genviral.io/api-reference/create-post) — `POST /posts` payload reference
-- [meta-ads-skill](https://github.com/fdarkaou/meta-ads-skill) — standalone repo
+- [Partner API docs](https://docs.genviral.io): canonical REST reference alongside the `genviral` CLI
+- [Genviral Remote MCP](https://github.com/Genviral/genviral-mcp): hosted MCP server for Partner API tools
+- [llms.txt](https://docs.genviral.io/llms.txt): full doc index for agents
+- [Create Post](https://docs.genviral.io/api-reference/create-post): `POST /posts` payload reference
+- [ad-factory](https://github.com/fdarkaou/ad-factory): paid Meta Ads automation with Claude Code + Meta Ads MCP
 
 ## License
 

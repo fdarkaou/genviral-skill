@@ -7,7 +7,7 @@ Canonical Partner API docs (field names, limits, errors):
 - [Get Accounts](https://docs.genviral.io/api-reference/get-accounts)
 - Machine-readable index: [llms.txt](https://docs.genviral.io/llms.txt)
 
-Run `genviral accounts` first. Use each account's `capabilities.supported_content_kinds` and `caption_limit` before building a payload. `capabilities.settings_schema` reflects the dashboard composer and may differ from Partner API field names — use the tables below for create payloads.
+Run `genviral accounts` first. Use each account's `capabilities.supported_content_kinds` and `caption_limit` before building a payload. `capabilities.settings_schema` reflects the dashboard composer and may differ from Partner API field names; use the tables below for create payloads.
 
 ---
 
@@ -78,17 +78,17 @@ genviral create-post \
 | X | `settings.x` | `--x-who-can-reply`, `--x-made-with-ai`, `--x-paid-partnership`, `--x-community` |
 | Facebook, LinkedIn, Bluesky | `settings.<provider>` | `--settings-json` / `--settings-file` |
 
-On **update**, use top-level `tiktok` / `pinterest` (CLI `--tiktok-*` / `--pinterest-*`, or `--clear-tiktok` / `--clear-pinterest`). Do not put TikTok or Pinterest under `settings` — same rule as create.
+On **update**, use top-level `tiktok` / `pinterest` (CLI `--tiktok-*` / `--pinterest-*`, or `--clear-tiktok` / `--clear-pinterest`). Do not put TikTok or Pinterest under `settings` (same rule as create).
 
 Only include settings for providers you are actually targeting. Unknown `settings` keys → `422 invalid_payload`.
 
-**Do not** put TikTok or Pinterest under `settings` on create — use top-level `tiktok` / `pinterest` (or CLI flags). The CLI maps flags to top-level objects.
+**Do not** put TikTok or Pinterest under `settings` on create; use top-level `tiktok` / `pinterest` (or CLI flags). The CLI maps flags to top-level objects.
 
 TikTok and Pinterest blocks can appear in the **same** request when you target multiple platforms (CLI sends both top-level objects).
 
 ---
 
-### TikTok — top-level `tiktok` (BYO only)
+### TikTok: top-level `tiktok` (BYO only)
 
 Only when **all** accounts are TikTok BYO. Hosted TikTok rejects TikTok-specific settings. Requires media (video or slideshow).
 
@@ -136,7 +136,7 @@ Boolean toggles accept `--flag` (true) or `--flag false`.
 
 ---
 
-### Pinterest — top-level `pinterest`
+### Pinterest: top-level `pinterest`
 
 When at least one account is Pinterest. Requires image media (slideshow).
 
@@ -161,7 +161,7 @@ genviral create-post \
 
 ---
 
-### YouTube — `settings.youtube` (video required)
+### YouTube: `settings.youtube` (video required)
 
 ```bash
 genviral create-post \
@@ -178,14 +178,14 @@ genviral create-post \
 | `title` | Max 100 chars. If omitted: `settings.youtube.description`, then first non-empty `caption` line. |
 | `description` | Overrides `caption` as YouTube description when set. |
 | `type` / `privacy` | `public`, `private`, `unlisted`. Default `public`. |
-| `tags` | `[{ "value": "...", "label": "..." }]` — publish uses `label`. |
+| `tags` | `[{ "value": "...", "label": "..." }]` (publish uses `label`). |
 | `categoryId` | YouTube category ID. |
 | `selfDeclaredMadeForKids` | `yes` or `no` (default `no`). Alias: `madeForKids` boolean. |
 | `thumbnail` | `{ "path": "<image-url>" }` |
 
 ---
 
-### X — `settings.x` or `settings.twitter`
+### X: `settings.x` or `settings.twitter`
 
 ```bash
 genviral create-post \
@@ -205,7 +205,7 @@ Caption limit: 280 (4,000 for premium X accounts).
 
 ---
 
-### Instagram — `settings.instagram` or `settings.instagram-standalone`
+### Instagram: `settings.instagram` or `settings.instagram-standalone`
 
 Both keys map to the same storage; if both sent, `instagram-standalone` wins.
 
@@ -234,7 +234,7 @@ Do not use `--music-url` with Instagram accounts (TikTok-only).
 
 ---
 
-### Facebook — `settings.facebook`
+### Facebook: `settings.facebook`
 
 ```bash
 --settings-json '{"facebook":{"url":"https://example.com/article"}}'
@@ -246,7 +246,7 @@ Do not use `--music-url` with Instagram accounts (TikTok-only).
 
 ---
 
-### LinkedIn — `settings.linkedin` or `settings.linkedin-page`
+### LinkedIn: `settings.linkedin` or `settings.linkedin-page`
 
 If both sent, `linkedin-page` wins.
 
@@ -261,7 +261,7 @@ If both sent, `linkedin-page` wins.
 
 ---
 
-### Bluesky — `settings.bluesky`
+### Bluesky: `settings.bluesky`
 
 No provider-specific fields. Omit or send `{}`:
 
@@ -281,7 +281,7 @@ No provider-specific fields. Omit or send `{}`:
 
 ### Draft / analytics IDs
 
-`create-post` returns the Genviral post ID immediately. BYO TikTok `MEDIA_UPLOAD` is not the public TikTok video ID until published in the TikTok app. Correlate later via `genviralPostId` or `externalId` in `analytics-posts` — see `docs/api/analytics.md`.
+`create-post` returns the Genviral post ID immediately. BYO TikTok `MEDIA_UPLOAD` is not the public TikTok video ID until published in the TikTok app. Correlate later via `genviralPostId` or `externalId` in `analytics-posts` (see `docs/api/analytics.md`).
 
 ---
 
@@ -315,11 +315,11 @@ genviral update-post \
   --instagram-share-to-feed false
 ```
 
-Partial Instagram patches merge with stored settings — updating only `--instagram-share-to-feed` keeps an existing `--instagram-cover-url`.
+Partial Instagram patches merge with stored settings: updating only `--instagram-share-to-feed` keeps an existing `--instagram-cover-url`.
 
 - `--instagram-*`, `--youtube-*`, and `--x-*` flags work on update the same as create.
-- `--settings-json` / `--settings-file` — partial `settings` patch for other providers.
-- TikTok/Pinterest — same flags as create, or `--clear-tiktok` / `--clear-pinterest`.
+- `--settings-json` / `--settings-file`: partial `settings` patch for other providers.
+- TikTok/Pinterest: same flags as create, or `--clear-tiktok` / `--clear-pinterest`.
 - `external_id` is **immutable** after create; changing it returns `409 external_id_immutable`.
 - At least one field required; empty body → `422 invalid_payload`.
 - `media: null` (omit `--media-type` and pass text-only only if accounts support it).

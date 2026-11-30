@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check bash syntax
+        run: bash -n scripts/*.sh
+
+      - name: Run shellcheck
+        run: shellcheck scripts/*.sh
+
+      - name: Validate workspace JSON files
+        run: |
+          set -euo pipefail
+          count=0
+          while IFS= read -r -d '' file; do
+            jq empty "$file"
+            count=$((count + 1))
+          done < <(find workspace -type f -name '*.json' -print0)
+          echo "Validated $count JSON file(s)"
+          test "$count" -gt 0
+
+      - name: Validate defaults.yaml
+        run: |
+          ruby -ryaml -e 'data = YAML.safe_load(File.read("defaults.yaml")); raise "Expected mapping" unless data.is_a?(Hash); puts "defaults.yaml valid (#{data.keys.length} top-level keys)"'
+
+      - name: Verify relative markdown links in README.md and SKILL.md
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          errors = []
+          link_re = re.compile(r'\[[^\]]*\]\(([^)]+)\)')
+
+          for doc in ["README.md", "SKILL.md"]:
+              text = pathlib.Path(doc).read_text(encoding="utf-8")
+              # Strip fenced code blocks before scanning links
+              stripped = re.sub(r'```.*?```', '', text, flags=re.DOTALL)
+              for match in link_re.finditer(stripped):
+                  target = match.group(1).strip().split("#")[0]
+                  if not target or target.startswith(("http://", "https://", "mailto:")):
+                      continue
+                  resolved = pathlib.Path(doc).parent / target
+                  if not resolved.exists():
+                      errors.append(f"{doc}: broken relative link -> {target}")
+
+          if errors:
+              for err in errors:
+                  print(f"ERROR: {err}", file=sys.stderr)
+              sys.exit(1)
+          print("All relative markdown links in README.md and SKILL.md resolved.")
+          PY
+
+      - name: Verify SKILL_OWNED_FILES matches docs/ and scripts/
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          script = pathlib.Path("scripts/update-skill.sh").read_text(encoding="utf-8")
+          m = re.search(r'SKILL_OWNED_FILES=\((.*?)\)', script, flags=re.DOTALL)
+          if not m:
+              print("ERROR: SKILL_OWNED_FILES array not found in scripts/update-skill.sh", file=sys.stderr)
+              sys.exit(1)
+
+          listed = set(re.findall(r'"([^"]+)"', m.group(1)))
+          expected = {"README.md", "SKILL.md"}
+          for root in ("docs", "scripts"):
+              for p in pathlib.Path(root).rglob("*"):
+                  if p.is_file():
+                      expected.add(p.as_posix())
+
+          missing = sorted(expected - listed)
+          extra = sorted(listed - expected)
+          nonexistent = sorted(f for f in listed if not pathlib.Path(f).exists())
+
+          if missing or extra or nonexistent:
+              if missing:
+                  print(f"ERROR: Missing from SKILL_OWNED_FILES: {missing}", file=sys.stderr)
+              if extra:
+                  print(f"ERROR: Unexpected entries in SKILL_OWNED_FILES: {extra}", file=sys.stderr)
+              if nonexistent:
+                  print(f"ERROR: Non-existent entries in SKILL_OWNED_FILES: {nonexistent}", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"SKILL_OWNED_FILES verified ({len(listed)} files exact match).")
+          PY

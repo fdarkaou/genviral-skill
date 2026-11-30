@@ -130,7 +130,7 @@ Options:
    ```
    Defaults: brightness=1, contrast=1, saturation=1, hue=0, blur=0, grayscale=0, sepia=0, invert=0, drop_shadow=0, opacity=1.
 4. **Each slide needs at minimum:** `image_url` and `text_elements` array (can be empty `[]`).
-5. **Preserve existing fields** — `--slides` fully replaces all slides.
+5. **Preserve existing fields**: `--slides` fully replaces all slides.
 
 **Example: darken slide 0's background:**
 ```json

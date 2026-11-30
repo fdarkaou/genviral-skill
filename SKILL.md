@@ -5,12 +5,12 @@ description: Complete genviral Partner API automation. Create and schedule posts
 
 # genviral Partner API Skill
 
-> **TL;DR:** Uses the `genviral` npm package (formerly `@genviral/cli`, which is outdated) for 60+ Partner API commands; **[docs.genviral.io](https://docs.genviral.io)** is the canonical REST reference (start with [`llms.txt`](https://docs.genviral.io/llms.txt) and [Create Post](https://docs.genviral.io/api-reference/create-post) for `POST /posts` payload shapes). Core flow: `get-pack` → analyze images (metadata + vision) → `generate` with `pinned_images` → `render` → visual review (hard gate) → `create-post` → log to `workspace/performance/log.json`. TikTok copy flow: `copy-tiktok-preview` → `copy-tiktok-import` (with exactly one of `pack_id` or `pack_images`). Studio AI (all async): `studio-models` → `studio-generate-image` → `studio-image-status` until `output_url`, or `studio-generate-video` → `studio-video-status --poll`. Uploads: `upload --idempotency-key <new uuid>` (prepare + PUT + finalize). Folders: `create-folder` → `folder-items-add` to organize files/slideshows. Analytics correlation: treat `analyticsId`/`id`, `platformPostId`, and `genviralPostId` as different identifiers; use `genviralPostId` or `externalId` to map analytics rows back to created posts. Auth via `GENVIRAL_API_KEY`. Config in `defaults.yaml`. Instance data in `workspace/`.
+> **TL;DR:** Uses the `genviral` npm package (formerly `@genviral/cli`, which is outdated) for 60+ Partner API commands; **[docs.genviral.io](https://docs.genviral.io)** is the canonical REST reference (start with [`llms.txt`](https://docs.genviral.io/llms.txt) and [Create Post](https://docs.genviral.io/api-reference/create-post) for `POST /posts` payload shapes). Core flow: `get-pack` -> analyze images (metadata + vision) -> `generate` with `pinned_images` -> `render` -> visual review (hard gate) -> `create-post` -> log to `workspace/performance/log.json`. TikTok copy flow: `copy-tiktok-preview` -> `copy-tiktok-import` (with exactly one of `pack_id` or `pack_images`). Studio AI (all async): `studio-models` -> `studio-generate-image` -> `studio-image-status` until `output_url`, or `studio-generate-video` -> `studio-video-status --poll`. Uploads: `upload --idempotency-key <new uuid>` (prepare + PUT + finalize). Folders: `create-folder` -> `folder-items-add` to organize files/slideshows. Analytics correlation: treat `analyticsId`/`id`, `platformPostId`, and `genviralPostId` as different identifiers; use `genviralPostId` or `externalId` to map analytics rows back to created posts. Auth via `GENVIRAL_API_KEY`. Config in `defaults.yaml`. Instance data in `workspace/`.
 
 ## What This Skill Does
 
 - **Multi-Platform Posting:** Video, slideshow, or text-only posts across TikTok, Instagram, YouTube, Pinterest, LinkedIn, Facebook, X, Bluesky (check each account's `capabilities` from `GET /accounts`)
-- **Studio AI Generation:** Generate images (sync) and videos (async) via AI models through the API
+- **Studio AI Generation:** Generate images (async) and videos (async) via AI models through the API
 - **File Management:** Upload videos/images to genviral's CDN; organize with folders
 - **Folder Management:** Nested folders for uploads, AI images, AI videos, and slideshows
 - **AI Slideshow Generation:** Photo carousels from prompts, rendered to images
@@ -26,7 +26,7 @@ description: Complete genviral Partner API automation. Create and schedule posts
 
 1. Generate or upload media
 2. Create a post targeting one or more accounts
-3. Schedule or publish (for TikTok slideshows, optionally save as drafts so you can add trending audio before publishing — music selection requires human judgment for best results)
+3. Schedule or publish (for TikTok slideshows, optionally save as drafts so you can add trending audio before publishing; music selection requires human judgment for best results)
 4. Track performance via analytics
 5. Learn and optimize
 
@@ -41,7 +41,7 @@ All configuration in `defaults.yaml`. Secrets via environment variables. Everyth
 
 ## First-Time Setup
 
-If fresh install, read `docs/setup.md` and walk the user through onboarding conversationally:
+If fresh install, read [`docs/setup.md`](docs/setup.md) and walk the user through onboarding conversationally:
 1. Set API key and verify it works
 2. List accounts and pick which to post to
 3. Discuss image strategy (existing packs, create new, generate per post, or mix)
@@ -55,6 +55,7 @@ No hardcoded defaults. Ask the user what they prefer and adapt. Everything done 
 genviral/
   SKILL.md                  # This file (kernel + routing)
   README.md                 # Human-facing overview
+  LICENSE                   # MIT license
   defaults.yaml             # API config and defaults
 
   docs/
@@ -62,12 +63,13 @@ genviral/
     api/
       accounts-files.md     # accounts, upload, list-files
       folders.md            # folder CRUD, move, ancestors, items management
+      influencers.md        # list-influencers, get-influencer (consistent characters)
       posts.md              # create-post, update-post, retry, list, get, delete
       slideshows.md         # generate/render/update + TikTok copy preview/import + text styles
       packs.md              # pack CRUD + smart image selection (MANDATORY reading for any pack workflow)
       templates.md          # template CRUD + create-from-slideshow
       analytics.md          # all analytics commands
-      studio.md             # Studio AI: generate images/videos, list models, poll status
+      studio.md             # Studio AI: generate images/videos (async), list models, poll status
       subscription.md       # subscription status, credits, tier
       pipeline.md           # content pipeline, performance loop, CTA testing, platform tips
       errors.md             # error codes and troubleshooting
@@ -108,19 +110,19 @@ Load only what you need for the current task:
 | Task | Read |
 |------|------|
 | Raw `POST /posts` JSON, provider settings, idempotency, scheduling rules | [docs.genviral.io/llms.txt](https://docs.genviral.io/llms.txt) + [Create Post](https://docs.genviral.io/api-reference/create-post) (do not duplicate the full spec in skill docs) |
-| Account discovery, file upload | `docs/api/accounts-files.md` |
-| Folder management (create, list, move, delete, items) | `docs/api/folders.md` |
-| Influencers / consistent characters | `docs/api/influencers.md` |
-| Create, update, list, delete posts | `docs/api/posts.md` |
-| Slideshow generation, TikTok copy import, rendering, editing, text styles | `docs/api/slideshows.md` |
-| Pack management, image selection (ANY pack workflow) | `docs/api/packs.md` |
-| Template creation and management | `docs/api/templates.md` |
-| Analytics queries and target management | `docs/api/analytics.md` |
-| Studio AI: generate images, videos, list models | `docs/api/studio.md` |
-| Subscription: check credits, tier, renewal dates | `docs/api/subscription.md` |
-| Research a specific niche quickly (trend + competitors + hooks) | `docs/api/analytics.md`, `docs/references/competitor-research.md`, `docs/prompts/hooks.md` |
-| Full content pipeline, performance loop, CTA testing | `docs/api/pipeline.md` |
-| Error codes, troubleshooting | `docs/api/errors.md` |
+| Account discovery, file upload | [`docs/api/accounts-files.md`](docs/api/accounts-files.md) |
+| Folder management (create, list, move, delete, items) | [`docs/api/folders.md`](docs/api/folders.md) |
+| Influencers / consistent characters | [`docs/api/influencers.md`](docs/api/influencers.md) |
+| Create, update, list, delete posts | [`docs/api/posts.md`](docs/api/posts.md) |
+| Slideshow generation, TikTok copy import, rendering, editing, text styles | [`docs/api/slideshows.md`](docs/api/slideshows.md) |
+| Pack management, image selection (ANY pack workflow) | [`docs/api/packs.md`](docs/api/packs.md) |
+| Template creation and management | [`docs/api/templates.md`](docs/api/templates.md) |
+| Analytics queries and target management | [`docs/api/analytics.md`](docs/api/analytics.md) |
+| Studio AI: generate images, videos, list models | [`docs/api/studio.md`](docs/api/studio.md) |
+| Subscription: check credits, tier, renewal dates | [`docs/api/subscription.md`](docs/api/subscription.md) |
+| Research a specific niche quickly (trend + competitors + hooks) | [`docs/api/analytics.md`](docs/api/analytics.md), [`docs/references/competitor-research.md`](docs/references/competitor-research.md), [`docs/prompts/hooks.md`](docs/prompts/hooks.md) |
+| Full content pipeline, performance loop, CTA testing | [`docs/api/pipeline.md`](docs/api/pipeline.md) |
+| Error codes, troubleshooting | [`docs/api/errors.md`](docs/api/errors.md) |
 
 ## Niche Research Mode (When user asks to research a niche)
 
@@ -162,15 +164,15 @@ When the user wants to copy a TikTok slideshow idea but generate new visuals:
 
 Use the CLI for day-to-day automation. For REST payloads, validation rules, and provider-specific fields, treat **[docs.genviral.io](https://docs.genviral.io)** as source of truth alongside the CLI:
 
-1. **[`llms.txt`](https://docs.genviral.io/llms.txt)** — full doc index for agents (prefer over copying endpoint lists into prompts).
-2. **[Create Post](https://docs.genviral.io/api-reference/create-post)** — `POST /api/partner/v1/posts` body: `caption`, `accounts`, `media`, `scheduled_at`, `external_id`, `music_url`, and provider settings.
+1. **[`llms.txt`](https://docs.genviral.io/llms.txt)**: full doc index for agents (prefer over copying endpoint lists into prompts).
+2. **[Create Post](https://docs.genviral.io/api-reference/create-post)**: `POST /api/partner/v1/posts` body: `caption`, `accounts`, `media`, `scheduled_at`, `external_id`, `music_url`, and provider settings.
 
 Do not paste or maintain a full Partner API spec in skill files. Summarize workflows here; fetch shapes from the docs above when building or debugging requests.
 
 **Posting payload reminders (see Create Post for tables and limits):**
 
 - Call `GET /accounts` first; use each account's `capabilities` (`supported_content_kinds`, `caption_limit`). `capabilities.settings_schema` reflects the dashboard composer and may not match Partner API field names.
-- TikTok and Pinterest settings are **top-level** `tiktok` and `pinterest` on create — not `settings.tiktok` / `settings.pinterest`.
+- TikTok and Pinterest settings are **top-level** `tiktok` and `pinterest` on create, not `settings.tiktok` / `settings.pinterest`.
 - Other platforms use `settings.<provider>` (e.g. `settings.youtube`, `settings.x`, `settings.instagram` or `settings.instagram-standalone`, `settings.bluesky`).
 - Omit `media` only when every selected account supports `text_only`.
 - `music_url` is TikTok-only (rejected if any non-TikTok account is selected).
@@ -181,9 +183,9 @@ Do not paste or maintain a full Partner API spec in skill files. Summarize workf
 
 These apply regardless of what docs you've loaded:
 
-1. **ALWAYS use `pinned_images`** when generating a slideshow with a pack. Never call `generate` with just `--pack-id` — the server will pick random images. Read `docs/api/packs.md` before any pack workflow.
+1. **ALWAYS use `pinned_images`** when generating a slideshow with a pack. Never call `generate` with just `--pack-id`, or the server will pick random images. Read `docs/api/packs.md` before any pack workflow.
 
-2. **ALWAYS visually review every rendered slide** before posting. If any slide fails readability, fix it. This is a hard gate — not a suggestion.
+2. **ALWAYS visually review every rendered slide** before posting. If any slide fails readability, fix it. This is a hard gate, not a suggestion.
 
 3. **ALWAYS log to `workspace/performance/log.json`** immediately after posting. This is the canonical record.
 
@@ -191,7 +193,7 @@ These apply regardless of what docs you've loaded:
 
 5. **Never use em-dashes** in any generated content.
 
-6. **Respect `workspace/`** — all instance data lives here. Do not write state files to the skill root.
+6. **Respect `workspace/`**: all instance data lives here. Do not write state files to the skill root.
 
 ## CLI Install
 
@@ -202,13 +204,6 @@ npm install -g genviral
 ```
 
 The `genviral` npm package publishes the `genviral` and `genviral-cli` binaries. Do not install the old `@genviral/cli` package: its 0.1.1 `upload` never finalizes and it treats Studio images as synchronous. Prefer the `genviral` binary in instructions and automation.
-
-Local install from the monorepo (before npm publish):
-
-```bash
-pnpm --filter genviral pack --pack-destination /tmp
-npm install -g /tmp/genviral-*.tgz
-```
 
 The skill's `scripts/genviral.sh` is only a convenience wrapper. It forwards to the npm `genviral` binary and sets `GENVIRAL_CONFIG` to this skill's `defaults.yaml` when that variable is not already set. Do not document or depend on it as a separate shell implementation of Partner API commands.
 
@@ -234,7 +229,7 @@ bash scripts/update-skill.sh --force   # force re-apply even if already current
 
 **What gets updated (skill-owned):** `README.md`, `SKILL.md`, `scripts/`, `docs/` (all subdirs)
 
-**What never gets touched (user-owned):** `workspace/` — your data, context, hooks, and performance logs are always preserved.
+**What never gets touched (user-owned):** `workspace/` (your data, context, hooks, and performance logs are always preserved).
 
 ---
 
@@ -248,10 +243,7 @@ bash scripts/update-skill.sh --force   # force re-apply even if already current
 - TikTok slideshow drafts: use top-level `tiktok.post_mode: MEDIA_UPLOAD` to save to drafts inbox for audio addition
 - BYO TikTok draft uploads (`MEDIA_UPLOAD`) create the Genviral post immediately, but the final public TikTok video ID exists only after the user publishes in TikTok. In `analytics-posts`, use `genviralPostId` or `externalId` for correlation; treat `analyticsId`/legacy `id` as the analytics-row ID and `platformPostId` as the TikTok-native ID.
 
-## Meta Ads Companion (Included)
+## Paid Meta Ads Automation
 
-This repo includes the **meta-ads** companion guide in the `meta-ads/` directory — an autonomous Meta (Facebook/Instagram) Ads manager and 8-stage AI campaign builder that uses Genviral's Studio API for ad creative generation.
-
-See [`meta-ads/INSTRUCTIONS.md`](meta-ads/INSTRUCTIONS.md) for the bundled workflow and setup guide.
-
-Also available standalone: [fdarkaou/meta-ads-skill](https://github.com/fdarkaou/meta-ads-skill)
+For paid Meta (Facebook/Instagram) Ads automation, use [fdarkaou/ad-factory](https://github.com/fdarkaou/ad-factory).
+It pairs Claude Code with the official Meta Ads MCP, deterministic kill/scale rules, and approval gates.

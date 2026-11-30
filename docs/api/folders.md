@@ -3,10 +3,10 @@
 Folders organize partner-scoped files and slideshows into nested hierarchies.
 
 **Media types supported:**
-- `ai_image` — images generated via Studio AI
-- `ai_video` — videos generated via Studio AI
-- `upload` — files uploaded via `genviral upload`
-- `slideshow` — slideshows created via `genviral generate`
+- `ai_image`: images generated via Studio AI
+- `ai_video`: videos generated via Studio AI
+- `upload`: files uploaded via `genviral upload`
+- `slideshow`: slideshows created via `genviral generate`
 
 > **Scope rule:** folder visibility always matches the key scope.
 > Workspace keys only see workspace folders; personal keys only see personal folders.
@@ -48,7 +48,7 @@ Options:
 - `--parent-folder-id`: nest inside this folder
 
 Errors:
-- `409 folder_name_conflict` — duplicate name at that location → use a different name
+- `409 folder_name_conflict`: duplicate name at that location → use a different name
 
 ---
 
@@ -76,7 +76,7 @@ Options:
 - `--to-root`: set `parent_folder_id` to null (promotes to root)
 
 Errors:
-- `409 folder_move_conflict` — can't move into self, a descendant, or a parent with a name conflict
+- `409 folder_move_conflict`: can't move into self, a descendant, or a parent with a name conflict
 
 ---
 
@@ -87,7 +87,7 @@ Delete a folder and all its nested contents (cascades to subfolders and items).
 genviral delete-folder --id FOLDER_UUID
 ```
 
-> **Warning:** cascade delete removes all subfolders and their items. Items (files/slideshows) themselves are NOT deleted from the platform — only removed from the folder.
+> **Warning:** cascade delete removes all subfolders and their items. Items (files/slideshows) themselves are NOT deleted from the platform, only removed from the folder.
 
 ---
 
@@ -129,7 +129,7 @@ Item type must match folder `media_type`:
 - `upload`/`ai_image`/`ai_video` folder → pass file IDs
 
 Errors:
-- `404 item_not_found` — one or more item IDs not visible in scope
+- `404 item_not_found`: one or more item IDs not visible in scope
 
 ---
 
@@ -146,7 +146,7 @@ genviral folder-items-remove --id FOLDER_UUID --item-ids "UUID1,UUID2"
 
 ```bash
 # 1. Create a folder hierarchy
-genviral create-folder --name "Buildfound Ads" --media-type upload
+genviral create-folder --name "Product Launch Ads" --media-type upload
 # → returns folder ID, e.g. "abc-123"
 
 genviral create-folder --name "March 2026" --media-type upload --parent-folder-id abc-123
